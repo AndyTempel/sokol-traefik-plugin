@@ -211,8 +211,7 @@ Challenge calls use their own deadline because successful verification includes
 a durable local replay-protection write; ordinary request evaluation retains
 the shorter Agent deadline.
 
-The falcon silhouette is adapted from the public-domain Openclipart
-`GDI-CnC3-logo.svg` artwork.
+The default pages embed the Sokol Dive logo and favicon from the error-pages build.
 
 ## Verification
 

@@ -18,12 +18,30 @@ import (
 	"unicode/utf8"
 )
 
+// Inline the Dive artwork for installations without a mounted pages directory.
+const fallbackLogo = `<svg width="156" height="44" viewBox="200 330 1126 318" role="img" aria-label="Sokol">
+<defs><linearGradient id="sokol-dive-wing" gradientUnits="userSpaceOnUse" x1="202" y1="331" x2="619" y2="641"><stop offset="0" stop-color="#8066fb"/><stop offset="0.54" stop-color="#607dfd"/><stop offset="1" stop-color="#409cff"/></linearGradient></defs>
+  <g id="dive">
+    <path fill="#16abfd" d="M263 541.5Q329.5 548.2 384.5 548.5L349.5 507.5C428 555 509 595 563.5 606.8L579 609L593 621.8C555 611 543 630 500 628.5C470 627.5 447 616 425 599C391 573 343 576 263 541.5Z"/>
+    <path fill="url(#sokol-dive-wing)" d="M202 331C269 402.8 370.4 463.4 484 491C542.4 506.1 562.1 530.7 579 565C589 583 617.2 588.6 624 610C627 620 623 623 625 631Q626.3 639 617.5 646.5C616 633.6 605.6 627.1 593 621.5C549.7 601.7 512.7 572.8 421 529C321.7 483.6 250 414.3 202 331Z"/>
+  </g>
+  <g id="wordmark" fill="#ffffff" fill-rule="evenodd">
+    <path d="M839 436.5L823.5 467C806 455.9 790 450.5 773 450.5C756 450.5 746 456.7 746 467.5C746 479 757 482 780 488C814 497 841.5 504 841.5 541C841.5 576 814 595.7 773 595.7C743 595.7 716 586.6 698 571L715 540.5C732 553 752 562 773 562C792 562 802.5 556 802.5 544C802.5 532 792 529 767 522C733 513 707 505 707 470C707 437 733.5 417 774 417C797.5 417 822 424 839 436.5Z"/>
+    <path d="M923.5 459C964.5 459 994 487.5 994 527C994 567 964.5 595.5 923.5 595.5C882 595.5 853 567 853 527C853 487.5 882 459 923.5 459ZM923.5 491.5C903 491.5 889 506 889 527C889 548 903 562.5 923.5 562.5C944 562.5 958 548 958 527C958 506 944 491.5 923.5 491.5Z"/>
+    <path d="M1010 409H1047V512L1094 462H1138.5L1080.5 524L1141 593H1095L1047 537V593H1010Z"/>
+    <path transform="translate(278.5 0)" d="M923.5 459C964.5 459 994 487.5 994 527C994 567 964.5 595.5 923.5 595.5C882 595.5 853 567 853 527C853 487.5 882 459 923.5 459ZM923.5 491.5C903 491.5 889 506 889 527C889 548 903 562.5 923.5 562.5C944 562.5 958 548 958 527C958 506 944 491.5 923.5 491.5Z"/>
+    <path d="M1288.5 419.5L1324 414V593H1288.5Z"/>
+  </g>
+</svg>`
+const fallbackIcon = `<link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEzUlEQVRYw72XS2wbVRSGv3PHY884seM4D6t20qSPJNCQij4o6UNQJNQKBBUSG0CsWbCBFawquilLxLZdIiHBrhIFsalKgaoPoA/1IUB90FfSJE4dp3aceGbuZeFJIG1T0uLmSKPRaEZzPv33nHvPL25qFWFEgFeB94DNQDMg1CcMUACOA/uBbwEfwLKdNEAj8AnwKTAAuHVMTvgvF+gBXgESwAmgatlOOhIm/xhw6ph0oXCArYACjli2k34d2LtEyf+tyABw3rKd9Gfhw1KHAyQVMCiisCMuBrPUEJsV0GyMprWpl3RiBcYESwnQrAAxGCZK11nTvYtlreuWEkIs20nvEQTPLxNony3PfsiMV6IweRWDQerajfeHZTvpPQAiisnyEMqKsm39RyjLJl/4nSCYRkQ9eYAaBOQLfxKLJdi49n3SzT1MTF6jPDUavq+/GvMAQDBoRvJniUWT9PW+SWfniygrQnHyGp5XCiHqB3IPAAhCEHgMj53CtuPkslvIdWwls2wjga5SLg3he5Xal3VQ5D6AWamDoMrwyC8g0No2QLKpi47l22lbth5EqFTyeF4Z0P9LlQcC/APhcXvkVyqVPC2t/UTdFI1NneS6X2JZ5zachjZ8r0K1Oon2q2DCrnkEZRYEmIUwJmBs7DxjY+doTHYST2QRK4LT2E6mY5CO1Ttpy23CSWRAhCCYIfCnMTpYlDLiplYtav81JsCNt9PX/w6r+9/CTWQIMBgBowQtMONNUrp7k/HhM9y+cpjxGyfxZu4+tI0fqsB8NRS+aPJWkZGrPyCBJt7UgRV10GLQYlB2jFiinVR2gEzvDpqya6lMDjFdHFpwWR4OoDXooDbQGAOBh2rvwhvcydCl7xm9+B3GaNxkFisWxwhoAQ1IxCbe1k165TbKhWuUxy8/sGsWABBUaydW3ybU8n5UayeSakclWzDVKaxsL9E3PqBsa4ZOf1UDweCmOrBiLloELbXlicQTJHMD3PnrONVy/j6IhWsgEkVluoj0DWI9NYjK9iCNKRALMEg8CUqhx4fxjh8gOHGQlCToWvc27b0vo9wGNAatwFjCzd++5vdvdocHnfyXAoAOMMU8wZUz+GcPEZz/EX39ImaqiNgxxGlAog4STxDpeQ5r7XYqls/I2QNMXP4Z22ki1pyFiIUWcFq7mCmNUbr9Bxg9VxOL7gKMrtWEspB4EpVdTWT9DuzndyHNmdrcK2CKY3gXfkIuHKPNydKx5jXc9pWYiEW1Wmbo5JfcOLIPf2oCRBbfBYiAUrW7N4MZv0Vw8SjBldOodA7VkgOlEKcBa/nTqGdeYKolTaEyjI7GiMaT2NEoiRUbENuleOkoGPMIAPfCSA3GjN/CP3cEXRhGYg215QmnCIm6+MZn4tYpJq6exC+MEm1oIdqUIX/2IHpmighz4j1mKAtTKuAd+gL/2AGkJYc0pgGDKRUwhduYyl0qOqBg2SS7N5DZ8u7cwoqbWjUOpB8bYF6dhPvF3HAbngvzWs8QTeXwJkcx2r+jQrtUn5itE2WFl3rADihUC7cw2gc4pkKvVqwbxGJBazn3W7aTvhx6ta119oMPCwN8PgugQ6OoQof0pC1aMUy+F5iedcdV4AhwHkgCrSFIve35YWA3sA+YBvgbSCjGi7ZmGKAAAAAASUVORK5CYII=">`
+
 const fallbackPage = `<!doctype html>
 <html lang="en" data-sokol-system-page="edge-response"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <title>{{SOKOL_RESPONSE_TITLE}} | Sokol</title>
-<style>body{margin:0;background:#0b1220;color:#eef6f7;font:1rem/1.6 system-ui,sans-serif}main{max-width:42rem;margin:8vh auto;padding:1.5rem;overflow-wrap:anywhere}a{color:#7dd3fc}</style>
-</head><body><main><p>Sokol · Website protection</p><h1>{{SOKOL_RESPONSE_TITLE}}</h1>
+` + fallbackIcon + `
+<style>body{margin:0;background:#091023;color:#eef6f7;font:1rem/1.6 system-ui,sans-serif}main{max-width:42rem;margin:8vh auto;padding:1.5rem;overflow-wrap:anywhere}a{color:#7dd3fc}</style>
+</head><body><main>` + fallbackLogo + `<h1>{{SOKOL_RESPONSE_TITLE}}</h1>
 <p>{{SOKOL_RESPONSE_MESSAGE}}</p><p>{{SOKOL_RETRY_GUIDANCE}}</p>
 <p><a href="{{SOKOL_HELP_URL}}" rel="noreferrer">Why am I seeing this? Get help</a></p>
 <p>Contact the website owner first. Include the request ID, page URL, and time of the problem. The help page explains when to contact Sokol.</p>
@@ -32,8 +50,10 @@ const fallbackPage = `<!doctype html>
 const fallbackChallengePage = `<!doctype html>
 <html lang="en" data-sokol-system-page="challenge"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <meta name="robots" content="noindex,nofollow"><title>Sokol verification</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1220;color:#eef6f7;font-family:system-ui,sans-serif}main{width:min(36rem,calc(100% - 2rem));padding:2rem}button{padding:.7rem 1rem}a{color:#7dd3fc}#warning{color:#fde68a}</style></head>
+` + fallbackIcon + `
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#091023;color:#eef6f7;font-family:system-ui,sans-serif}main{width:min(36rem,calc(100% - 2rem));padding:2rem}button{padding:.7rem 1rem}a{color:#7dd3fc}#warning{color:#fde68a}</style></head>
 <body><main id="challenge" data-url="{{SOKOL_CHALLENGE_URL}}" data-token="{{SOKOL_CHALLENGE_TOKEN}}" data-resource="{{SOKOL_CHALLENGE_RESOURCE_ID}}" data-site="{{SOKOL_CHALLENGE_SITE_ID}}" data-path="{{SOKOL_PATH}}" data-auto="{{SOKOL_CHALLENGE_AUTO_START}}">
+` + fallbackLogo + `
 <h1>Verification required</h1><p>Sokol needs a brief proof-of-work check.</p>
 <sokol-captcha id="widget" name="sokol" challenge-url="{{SOKOL_CHALLENGE_URL}}" gate-submit="false" auto="off"></sokol-captcha>
 <p id="status" role="status"></p>

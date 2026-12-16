@@ -761,8 +761,13 @@ func TestRateLimitRetryAfterIsPassedThroughWithoutBuffering(t *testing.T) {
 		if got := response.Header().Get("Retry-After"); got != "7" {
 			t.Fatalf("%s: Retry-After = %q", accept, got)
 		}
-		if got := <-features; got != "retry-after,robots,browser-evidence" {
-			t.Fatalf("features header = %q", got)
+		// Only an HTML page request may receive an evidence reference.
+		want := "retry-after,robots,browser-evidence"
+		if accept == "text/html" {
+			want += ",evidence-page"
+		}
+		if got := <-features; got != want {
+			t.Fatalf("%s: features header = %q", accept, got)
 		}
 	}
 }

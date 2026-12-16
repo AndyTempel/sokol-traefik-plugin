@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 type evidenceAgent struct {
@@ -179,11 +180,98 @@ func TestEvidenceTokenValidationAndPageRendering(t *testing.T) {
 	if err := validateEvaluationResponse("r", challenge); err != nil {
 		t.Fatal(err)
 	}
-	if evidenceReportURL(challenge) != "/.sokol/evidence" {
+	challenge.EvidenceURL = "/.sokol/evidence"
+	if evidenceReportURL(challenge) != "/.sokol/evidence" || evidenceKind(challenge) != "challenge" {
 		t.Fatal(evidenceReportURL(challenge))
 	}
 	challenge.EvidenceToken = ""
 	if evidenceReportURL(challenge) != "" {
 		t.Fatal("no reference means no report endpoint on the page")
+	}
+}
+
+func TestResponsePageEvidenceRules(t *testing.T) {
+	block := evaluationResponse{
+		Decision: "block", Status: 403, RequestID: "r", PublicReason: "blocked",
+		ResourceID: "res", SiteID: "site", EvidenceToken: strings.Repeat("B", 48),
+	}
+	if err := validateEvaluationResponse("r", block); err != nil {
+		t.Fatalf("block reference rejected: %v", err)
+	}
+	allow := block
+	allow.Decision, allow.Status, allow.PublicReason = "allow", 200, "allowed"
+	if validateEvaluationResponse("r", allow) == nil {
+		t.Fatal("an allow decision must not carry a reference")
+	}
+	block.EvidenceURL = "/.sokol/evidence"
+	if evidenceKind(block) != "block" || evidenceReportURL(block) != "/.sokol/evidence" {
+		t.Fatal(evidenceKind(block), evidenceReportURL(block))
+	}
+	cases := []struct {
+		method, accept, destination string
+		page                        bool
+	}{
+		{"GET", "text/html,application/xhtml+xml", "document", true},
+		{"GET", "text/html", "", true},
+		{"GET", "application/json", "", false},
+		{"HEAD", "text/html", "document", false},
+		{"GET", "text/html", "image", false},
+		{"GET", "*/*", "script", false},
+		{"GET", "*/*", "", false},
+		{"GET", "", "", false},
+	}
+	for _, item := range cases {
+		request := httptest.NewRequest(item.method, "https://example.test/", nil)
+		request.Header.Set("Accept", item.accept)
+		if item.destination != "" {
+			request.Header.Set("Sec-Fetch-Dest", item.destination)
+		}
+		if got := evidencePageRequest(request, "html"); got != item.page {
+			t.Fatalf("%+v: got %v", item, got)
+		}
+	}
+}
+
+func TestResponsesWithReferencesAreNeverCached(t *testing.T) {
+	cache := newDecisionCache(10, time.Minute)
+	request := evaluationRequest{Method: "GET", Host: "example.test", Path: "/", ClientIP: "203.0.113.9"}
+	response := evaluationResponse{
+		Decision: "block", Status: 403, RequestID: "r", PublicReason: "blocked",
+		Cacheable: true, CacheTTLMS: 60_000, CacheKey: "k", CacheKeyScope: "request",
+		DecisionScope: "ip", PolicyRevision: 3, EvidenceToken: strings.Repeat("B", 48),
+	}
+	now := time.Now()
+	cache.put(request, response, now)
+	if _, ok := cache.get(request, "r2", now); ok {
+		t.Fatal("a response carrying a single-use reference was cached")
+	}
+	response.EvidenceToken = ""
+	cache.put(request, response, now)
+	if _, ok := cache.get(request, "r2", now); !ok {
+		t.Fatal("control: an ordinary block should be cacheable")
+	}
+}
+
+func TestNoPageHintWhenLocalDeniesPassThrough(t *testing.T) {
+	fixture := newAgentFixture(t)
+	features := make(chan string, 1)
+	fixture.handler.Store(agentHandler(func(writer http.ResponseWriter, request *http.Request, input evaluationRequest) {
+		features <- request.Header.Get(agentFeaturesHeader)
+		writeAgentResponse(writer, evaluationResponse{
+			Decision: "block", Status: 403, RequestID: input.RequestID, PublicReason: "request_blocked",
+		})
+	}))
+	config := testConfig(t, fixture)
+	config.FailureMode.ExplicitLocalDeny = "allow"
+	handler := newMiddleware(t, config, http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
+		writer.WriteHeader(http.StatusOK)
+	}))
+	request := httptest.NewRequest("GET", "http://shop.test/", nil)
+	request.RemoteAddr = "198.51.100.2:1234"
+	request.Header.Set("Accept", "text/html")
+	request.Header.Set("Sec-Fetch-Dest", "document")
+	handler.ServeHTTP(httptest.NewRecorder(), request)
+	if got := <-features; strings.Contains(got, evidencePageFeature) {
+		t.Fatalf("features = %q", got)
 	}
 }

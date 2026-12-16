@@ -205,6 +205,7 @@ func TestChallengeTimeoutIsBoundedAndCoversConnectionTimeout(t *testing.T) {
 func TestShippedSokolPagesAreBoundedAndUseOnlyStaticCDNAssets(t *testing.T) {
 	const fontStylesheet = "https://sokol-static.my-k.cloud/v1/sokol-fonts.css"
 	const noticeScript = "https://sokol-static.my-k.cloud/v1/error-notices.iife.js"
+	const evidenceScript = "https://sokol-static.my-k.cloud/v1/evidence.iife.js"
 	for _, name := range []string{
 		"block.html",
 		"challenge.html",
@@ -234,6 +235,7 @@ func TestShippedSokolPagesAreBoundedAndUseOnlyStaticCDNAssets(t *testing.T) {
 		}
 		withoutStaticAssets := bytes.ReplaceAll(content, []byte(fontStylesheet), nil)
 		withoutStaticAssets = bytes.ReplaceAll(withoutStaticAssets, []byte(noticeScript), nil)
+		withoutStaticAssets = bytes.ReplaceAll(withoutStaticAssets, []byte(evidenceScript), nil)
 		if name == "unavailable.html" && bytes.Contains(content, []byte("<script")) {
 			t.Fatalf("unavailable page %s unexpectedly contains a script", name)
 		}

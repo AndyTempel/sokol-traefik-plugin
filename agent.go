@@ -23,6 +23,9 @@ const maximumAgentResponseBytes = 32 << 10
 const (
 	agentFeaturesHeader = "X-Sokol-Features"
 	agentFeatures       = "retry-after,robots,browser-evidence"
+	// evidencePageFeature tells the Agent that this request would receive an
+	// HTML Sokol page, so a block or rate-limit page may carry a reference.
+	evidencePageFeature = "evidence-page"
 	maximumRetryAfter   = 86_400
 	// robotsPath is the only path for which an Agent may answer "robots".
 	robotsPath = "/robots.txt"
@@ -78,6 +81,9 @@ type evaluationResponse struct {
 	// EvidenceToken is an opaque, single-use browser evidence reference for
 	// a challenge page. It never grants clearance.
 	EvidenceToken string `json:"evidence_token,omitempty"`
+	// EvidenceURL is the same-origin report endpoint, set by the middleware
+	// for the page template; it never comes from the Agent.
+	EvidenceURL string `json:"-"`
 }
 
 type agentErrorKind int
@@ -190,7 +196,7 @@ func dialLocalAgent(ctx context.Context, dialer *net.Dialer, network, address st
 	return nil, errors.New("local agent DNS name did not resolve to a local address")
 }
 
-func (c *agentClient) evaluate(parent context.Context, input evaluationRequest) (evaluationResponse, error) {
+func (c *agentClient) evaluate(parent context.Context, input evaluationRequest, page bool) (evaluationResponse, error) {
 	encoded, err := json.Marshal(input)
 	if err != nil {
 		return evaluationResponse{}, &agentError{kind: agentMalformed, err: errors.New("encode local evaluation")}
@@ -204,7 +210,11 @@ func (c *agentClient) evaluate(parent context.Context, input evaluationRequest) 
 	request.Header.Set("Authorization", "Bearer "+c.token)
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("Accept", "application/json")
-	request.Header.Set(agentFeaturesHeader, agentFeatures)
+	features := agentFeatures
+	if page {
+		features += "," + evidencePageFeature
+	}
+	request.Header.Set(agentFeaturesHeader, features)
 
 	response, err := c.client.Do(request)
 	if err != nil {
@@ -280,8 +290,8 @@ func validateEvaluationResponse(requestID string, response evaluationResponse) e
 	if len(response.ChallengeToken) > 4096 || strings.ContainsAny(response.ChallengeToken, "\r\n") {
 		return errors.New("local agent challenge token is invalid")
 	}
-	if response.EvidenceToken != "" &&
-		(response.Decision != "challenge" || !validEvidenceToken(response.EvidenceToken)) {
+	if response.EvidenceToken != "" && (!evidenceDecisions[response.Decision] ||
+		!validEvidenceToken(response.EvidenceToken)) {
 		return errors.New("local agent evidence reference is invalid")
 	}
 	if response.Decision == "challenge" &&

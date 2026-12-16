@@ -21,7 +21,11 @@ const (
 	maximumEvidenceBodyBytes = 8 << 10
 )
 
-var evidenceActions = map[string]bool{"login": true, "registration": true, "checkout": true}
+var (
+	evidenceActions = map[string]bool{"login": true, "registration": true, "checkout": true}
+	// evidenceDecisions are the HTML Sokol pages that may carry a reference.
+	evidenceDecisions = map[string]bool{"challenge": true, "block": true, "rate_limit": true}
+)
 
 type evidenceContextRequest struct {
 	Action    string `json:"action"`
@@ -74,13 +78,43 @@ func validEvidenceToken(value string) bool {
 	return true
 }
 
-// evidenceReportURL is the same-origin report endpoint next to the
-// challenge endpoint the Agent named.
+// evidenceReportURL is the same-origin report endpoint under the reserved
+// prefix, rendered only next to a reference.
 func evidenceReportURL(response evaluationResponse) string {
-	if response.EvidenceToken == "" || !strings.HasSuffix(response.ChallengeURL, "/challenge") {
+	if response.EvidenceToken == "" {
 		return ""
 	}
-	return strings.TrimSuffix(response.ChallengeURL, "/challenge") + evidenceReportSuffix
+	return response.EvidenceURL
+}
+
+// evidenceKind tells the page collector which report to build.
+func evidenceKind(response evaluationResponse) string {
+	if response.EvidenceToken == "" || !evidenceDecisions[response.Decision] {
+		return ""
+	}
+	return response.Decision
+}
+
+// evidencePageRequest reports whether a decision page for this request would
+// be an HTML document a browser renders: a GET navigation that does not
+// prefer JSON. Browsers mark navigations with Sec-Fetch-Dest: document; older
+// ones without Fetch Metadata must at least ask for text/html explicitly.
+// JSON clients, HEAD requests, subresources and "Accept: */*" tools never get
+// a reference.
+func evidencePageRequest(request *http.Request, defaultFormat string) bool {
+	accept := request.Header.Get("Accept")
+	if request.Method != http.MethodGet || prefersJSON(accept, defaultFormat) {
+		return false
+	}
+	switch strings.ToLower(strings.TrimSpace(request.Header.Get("Sec-Fetch-Dest"))) {
+	case "document":
+		return true
+	case "":
+		quality, _ := mediaQuality(strings.ToLower(accept), "text/html")
+		return quality > 0 && strings.Contains(strings.ToLower(accept), "text/html") // not via */*
+	default:
+		return false
+	}
 }
 
 // crossSiteFetch rejects requests a browser marked as coming from another

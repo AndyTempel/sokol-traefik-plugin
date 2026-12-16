@@ -95,7 +95,11 @@ func (m *Middleware) ServeHTTP(writer http.ResponseWriter, request *http.Request
 		m.handleFailure(writer, request, requestID, agentUnavailable)
 		return
 	}
-	response, err := m.agent.evaluate(request.Context(), input)
+	// No page is rendered when local denies pass to the origin, so no
+	// reference is requested for one.
+	page := m.config.FailureMode.ExplicitLocalDeny != "allow" &&
+		evidencePageRequest(request, m.config.Responses.DefaultFormat)
+	response, err := m.agent.evaluate(request.Context(), input, page)
 	if err != nil {
 		kind := agentUnavailable
 		if localError, ok := err.(*agentError); ok {
@@ -129,6 +133,9 @@ func (m *Middleware) handleDecision(writer http.ResponseWriter, request *http.Re
 		}
 		if response.Decision == "challenge" {
 			response.ChallengeURL = m.config.Challenge.PathPrefix + "/challenge"
+		}
+		if response.EvidenceToken != "" {
+			response.EvidenceURL = m.config.Challenge.PathPrefix + evidenceReportSuffix
 		}
 		m.pages.write(writer, request, response)
 	default:

@@ -71,7 +71,9 @@ func (c *decisionCache) put(request evaluationRequest, response evaluationRespon
 		response.CacheKey == "" || response.PolicyRevision == 0 ||
 		response.DecisionScope == "" ||
 		(response.Decision != "block" && response.Decision != "rate_limit") ||
-		response.ChallengeToken != "" {
+		response.ChallengeToken != "" || response.EvidenceToken != "" {
+		// A reference is single use: replaying a cached one to other
+		// visitors would only produce rejected reports.
 		return
 	}
 	ttl := time.Duration(response.CacheTTLMS) * time.Millisecond

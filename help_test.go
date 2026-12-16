@@ -109,3 +109,35 @@ func TestRejectedRequestsRenderRequestHelp(t *testing.T) {
 		}
 	}
 }
+
+func TestShippedResponsePagesRenderEvidenceReference(t *testing.T) {
+	token := strings.Repeat("R", 48)
+	for _, decision := range []string{"block", "rate_limit", "challenge"} {
+		store := newPageStore(CreateConfig().Responses, "pages", time.Second)
+		req := httptest.NewRequest("GET", "https://example.test/", nil)
+		req.Header.Set("Accept", "text/html")
+		writer := httptest.NewRecorder()
+		store.write(writer, req, evaluationResponse{
+			Decision: decision, PublicReason: "request_blocked", RequestID: "test-request",
+			EvidenceToken: token, EvidenceURL: "/.sokol/evidence",
+		})
+		body := writer.Body.String()
+		for _, want := range []string{
+			`src="https://sokol-static.my-k.cloud/v1/evidence.iife.js"`,
+			`data-sokol-evidence-kind="` + decision + `"`,
+			`data-sokol-evidence-token="` + token + `"`,
+			`data-sokol-evidence-url="/.sokol/evidence"`,
+			"data-sokol-evidence-notice",
+		} {
+			if !strings.Contains(body, want) {
+				t.Fatalf("%s page lacks %s", decision, want)
+			}
+		}
+		// Without a reference the attributes stay empty and nothing collects.
+		writer = httptest.NewRecorder()
+		store.write(writer, req, evaluationResponse{Decision: decision, PublicReason: "request_blocked", RequestID: "r"})
+		if !strings.Contains(writer.Body.String(), `data-sokol-evidence-token=""`) {
+			t.Fatalf("%s page renders a reference without one", decision)
+		}
+	}
+}

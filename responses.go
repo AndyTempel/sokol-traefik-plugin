@@ -143,6 +143,7 @@ func (p *pageStore) write(writer http.ResponseWriter, request *http.Request, res
 		"{{SOKOL_CSP_NONCE}}":             html.EscapeString(nonce),
 		"{{SOKOL_EVIDENCE_TOKEN}}":        html.EscapeString(response.EvidenceToken),
 		"{{SOKOL_EVIDENCE_URL}}":          html.EscapeString(evidenceReportURL(response)),
+		"{{SOKOL_EVIDENCE_KIND}}":         html.EscapeString(evidenceKind(response)),
 	}
 	for placeholder, value := range replacements {
 		template = strings.ReplaceAll(template, placeholder, value)

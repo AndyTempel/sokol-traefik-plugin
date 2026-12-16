@@ -141,6 +141,8 @@ func (p *pageStore) write(writer http.ResponseWriter, request *http.Request, res
 		"{{SOKOL_CHALLENGE_SITE_ID}}":     html.EscapeString(response.SiteID),
 		"{{SOKOL_CHALLENGE_AUTO_START}}":  strconv.FormatBool(response.ChallengeAutoStart),
 		"{{SOKOL_CSP_NONCE}}":             html.EscapeString(nonce),
+		"{{SOKOL_EVIDENCE_TOKEN}}":        html.EscapeString(response.EvidenceToken),
+		"{{SOKOL_EVIDENCE_URL}}":          html.EscapeString(evidenceReportURL(response)),
 	}
 	for placeholder, value := range replacements {
 		template = strings.ReplaceAll(template, placeholder, value)

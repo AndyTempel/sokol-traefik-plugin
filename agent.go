@@ -22,7 +22,7 @@ const maximumAgentResponseBytes = 32 << 10
 // that do not ask, because older plugins decode responses strictly.
 const (
 	agentFeaturesHeader = "X-Sokol-Features"
-	agentFeatures       = "retry-after,robots"
+	agentFeatures       = "retry-after,robots,browser-evidence"
 	maximumRetryAfter   = 86_400
 	// robotsPath is the only path for which an Agent may answer "robots".
 	robotsPath = "/robots.txt"
@@ -75,6 +75,9 @@ type evaluationResponse struct {
 	DecisionScope      string `json:"decision_scope,omitempty"`
 	PolicyRevision     uint64 `json:"policy_revision,omitempty"`
 	RetryAfterSeconds  int    `json:"retry_after_seconds,omitempty"`
+	// EvidenceToken is an opaque, single-use browser evidence reference for
+	// a challenge page. It never grants clearance.
+	EvidenceToken string `json:"evidence_token,omitempty"`
 }
 
 type agentErrorKind int
@@ -99,6 +102,8 @@ type agentClient struct {
 	robotsURL          string
 	challengeCreateURL string
 	challengeVerifyURL string
+	evidenceContextURL string
+	evidenceReportURL  string
 	token              string
 	timeout            time.Duration
 	challengeTimeout   time.Duration
@@ -143,6 +148,7 @@ func newAgentClient(
 	return &agentClient{
 		client: client, evaluateURL: base + "/v1/evaluate", robotsURL: base + "/v1/robots",
 		challengeCreateURL: base + "/v1/challenge/create", challengeVerifyURL: base + "/v1/challenge/verify",
+		evidenceContextURL: base + "/v1/evidence/context", evidenceReportURL: base + "/v1/evidence/report",
 		token: token, timeout: requestTimeout, challengeTimeout: challengeTimeout,
 	}, nil
 }
@@ -273,6 +279,10 @@ func validateEvaluationResponse(requestID string, response evaluationResponse) e
 	}
 	if len(response.ChallengeToken) > 4096 || strings.ContainsAny(response.ChallengeToken, "\r\n") {
 		return errors.New("local agent challenge token is invalid")
+	}
+	if response.EvidenceToken != "" &&
+		(response.Decision != "challenge" || !validEvidenceToken(response.EvidenceToken)) {
+		return errors.New("local agent evidence reference is invalid")
 	}
 	if response.Decision == "challenge" &&
 		(response.ChallengeURL == "" || response.ChallengeToken == "" ||

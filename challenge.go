@@ -34,6 +34,14 @@ func (m *Middleware) handleChallengeEndpoint(
 	case request.URL.Path == verifyPath && request.Method == http.MethodPost:
 		m.challengeVerify(writer, request, requestID, clientIP)
 		return true
+	case request.URL.Path == m.config.Challenge.PathPrefix+evidenceContextSuffix &&
+		request.Method == http.MethodGet:
+		m.evidenceContext(writer, request, requestID, clientIP)
+		return true
+	case request.URL.Path == m.config.Challenge.PathPrefix+evidenceReportSuffix &&
+		request.Method == http.MethodPost:
+		m.evidenceReport(writer, request, requestID, clientIP)
+		return true
 	case strings.HasPrefix(request.URL.Path, m.config.Challenge.PathPrefix+"/"):
 		setEnforcementHeaders(writer.Header())
 		writer.Header().Set("Content-Type", "application/json; charset=utf-8")

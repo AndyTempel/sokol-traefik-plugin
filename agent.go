@@ -431,7 +431,8 @@ const maximumInstrumentBytes = 16 << 10
 // instrumentFeatures tells the Agent which document policies the plugin
 // passes through: "worker" is the strict policy plus "worker-src blob:",
 // which lets the program start its comparison worker. Agents that predate
-// it ignore the header and keep sending the strict policy.
+// it ignore the header and keep sending the strict policy. It is set only on
+// this request to the Agent, which carries no browser headers.
 const instrumentFeatures = "worker"
 
 // challengeInstrument fetches the instrumentation iframe document and its

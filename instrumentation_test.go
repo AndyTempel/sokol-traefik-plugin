@@ -50,7 +50,7 @@ func (a *instrumentAgent) server(t *testing.T) *httptest.Server {
 			var input challengeCreateRequest
 			_ = json.NewDecoder(request.Body).Decode(&input)
 			a.inputs <- input
-			a.features <- request.Header.Get("X-Sokol-Instrument-Features")
+			a.features <- strings.Join(request.Header.Values("X-Sokol-Instrument-Features"), "|")
 			writer.Header().Set("Content-Type", a.contentType)
 			writer.Header().Set("Content-Security-Policy", a.policy)
 			writer.WriteHeader(a.status)
@@ -131,6 +131,16 @@ func TestInstrumentationRejectsUnexpectedAgentResponses(t *testing.T) {
 		"worker script": func(a *instrumentAgent) {
 			a.policy = strings.Replace(testWorkerPolicy, "blob:", "blob: 'unsafe-eval'", 1)
 		},
+		"worker data":  func(a *instrumentAgent) { a.policy = strings.Replace(testWorkerPolicy, "blob:", "blob: data:", 1) },
+		"worker self":  func(a *instrumentAgent) { a.policy = strings.Replace(testWorkerPolicy, "blob:", "'self'", 1) },
+		"worker first": func(a *instrumentAgent) { a.policy = "worker-src blob:; " + testInstrumentPolicy },
+		"reordered": func(a *instrumentAgent) {
+			a.policy = "script-src 'nonce-AbCdEf0123456789_-xyzABC'; default-src 'none'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'"
+		},
+		"worker nonce short": func(a *instrumentAgent) {
+			a.policy = strings.Replace(testWorkerPolicy, "AbCdEf0123456789_-xyzABC", "short", 1)
+		},
+		"worker framed": func(a *instrumentAgent) { a.policy = strings.Replace(testWorkerPolicy, "'self'", "*", 1) },
 		"worker moved": func(a *instrumentAgent) {
 			a.policy = strings.Replace(testWorkerPolicy, "; worker-src blob:", "", 1) + "; worker-src blob:"
 		},
@@ -186,6 +196,10 @@ func TestInstrumentationAnnouncesAndPassesTheWorkerPolicy(t *testing.T) {
 		handler := newMiddleware(t, config, http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
 		request := httptest.NewRequest("GET", instrumentURL(strings.Repeat("challenge-state-", 4)), nil)
 		request.RemoteAddr = "198.51.100.7:1234"
+		// A browser can't speak for the plugin: its own header is never
+		// forwarded; the Agent sees exactly the plugin's single value.
+		request.Header.Add("X-Sokol-Instrument-Features", "evil")
+		request.Header.Add("X-Sokol-Instrument-Features", "worker, other")
 		response := httptest.NewRecorder()
 		handler.ServeHTTP(response, request)
 		if response.Code != http.StatusOK || response.Header().Get("Content-Security-Policy") != policy {

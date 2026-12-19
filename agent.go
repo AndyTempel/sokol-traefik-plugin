@@ -428,9 +428,16 @@ func (c *agentClient) challengeVerify(
 // program plus its small wrapper.
 const maximumInstrumentBytes = 16 << 10
 
+// instrumentFeatures tells the Agent which document policies the plugin
+// passes through: "worker" is the strict policy plus "worker-src blob:",
+// which lets the program start its comparison worker. Agents that predate
+// it ignore the header and keep sending the strict policy.
+const instrumentFeatures = "worker"
+
 // challengeInstrument fetches the instrumentation iframe document and its
 // Content-Security-Policy. The policy must be the Agent's strict one: no
-// sources besides a script nonce, framed only by the same origin.
+// sources besides a script nonce (and, optionally, Blob workers), framed only
+// by the same origin.
 func (c *agentClient) challengeInstrument(
 	parent context.Context,
 	requestID string,
@@ -450,6 +457,7 @@ func (c *agentClient) challengeInstrument(
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("Accept", "text/html")
 	request.Header.Set("X-Request-ID", requestID)
+	request.Header.Set("X-Sokol-Instrument-Features", instrumentFeatures)
 	response, err := c.client.Do(request)
 	if err != nil {
 		return nil, "", &agentError{kind: agentUnavailable, err: fmt.Errorf("local instrumentation request: %w", err)}
@@ -475,14 +483,23 @@ func (c *agentClient) challengeInstrument(
 }
 
 // validInstrumentPolicy accepts exactly the Agent's document policy with a
-// base64url nonce.
+// base64url nonce, with or without "worker-src blob:".
 func validInstrumentPolicy(policy string) bool {
 	const prefix = "default-src 'none'; script-src 'nonce-"
 	const suffix = "'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'"
-	if !strings.HasPrefix(policy, prefix) || !strings.HasSuffix(policy, suffix) {
+	const workerSuffix = "'; worker-src blob:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'"
+	if !strings.HasPrefix(policy, prefix) {
 		return false
 	}
-	nonce := policy[len(prefix) : len(policy)-len(suffix)]
+	var nonce string
+	switch {
+	case strings.HasSuffix(policy, workerSuffix):
+		nonce = policy[len(prefix) : len(policy)-len(workerSuffix)]
+	case strings.HasSuffix(policy, suffix):
+		nonce = policy[len(prefix) : len(policy)-len(suffix)]
+	default:
+		return false
+	}
 	if len(nonce) < 16 || len(nonce) > 64 {
 		return false
 	}

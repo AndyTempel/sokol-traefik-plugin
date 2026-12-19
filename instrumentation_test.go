@@ -12,12 +12,17 @@ import (
 
 const testInstrumentPolicy = "default-src 'none'; script-src 'nonce-AbCdEf0123456789_-xyzABC'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'"
 
+// testWorkerPolicy is what an Agent sends when the plugin announces
+// "worker": the same policy plus Blob workers for the comparison worker.
+const testWorkerPolicy = "default-src 'none'; script-src 'nonce-AbCdEf0123456789_-xyzABC'; worker-src blob:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'"
+
 type instrumentAgent struct {
 	policy      string
 	contentType string
 	status      int
 	body        string
 	inputs      chan challengeCreateRequest
+	features    chan string
 }
 
 func (a *instrumentAgent) server(t *testing.T) *httptest.Server {
@@ -45,6 +50,7 @@ func (a *instrumentAgent) server(t *testing.T) *httptest.Server {
 			var input challengeCreateRequest
 			_ = json.NewDecoder(request.Body).Decode(&input)
 			a.inputs <- input
+			a.features <- request.Header.Get("X-Sokol-Instrument-Features")
 			writer.Header().Set("Content-Type", a.contentType)
 			writer.Header().Set("Content-Security-Policy", a.policy)
 			writer.WriteHeader(a.status)
@@ -60,8 +66,9 @@ func (a *instrumentAgent) server(t *testing.T) *httptest.Server {
 func newInstrumentAgent() *instrumentAgent {
 	return &instrumentAgent{
 		policy: testInstrumentPolicy, contentType: "text/html; charset=utf-8", status: http.StatusOK,
-		body:   `<!doctype html><script nonce="AbCdEf0123456789_-xyzABC">__sokolInstrument({})</script>`,
-		inputs: make(chan challengeCreateRequest, 4),
+		body:     `<!doctype html><script nonce="AbCdEf0123456789_-xyzABC">__sokolInstrument({})</script>`,
+		inputs:   make(chan challengeCreateRequest, 4),
+		features: make(chan string, 4),
 	}
 }
 
@@ -120,10 +127,17 @@ func TestInstrumentationRejectsUnexpectedAgentResponses(t *testing.T) {
 		"loose policy":   func(a *instrumentAgent) { a.policy = "default-src *; script-src 'unsafe-inline'" },
 		"framed by any":  func(a *instrumentAgent) { a.policy = strings.Replace(testInstrumentPolicy, "'self'", "*", 1) },
 		"nonce with gap": func(a *instrumentAgent) { a.policy = strings.Replace(testInstrumentPolicy, "AbCd", "Ab d", 1) },
-		"json":           func(a *instrumentAgent) { a.contentType = "application/json" },
-		"older agent":    func(a *instrumentAgent) { a.status = http.StatusNotFound },
-		"too large":      func(a *instrumentAgent) { a.body = strings.Repeat("a", maximumInstrumentBytes+1) },
-		"empty":          func(a *instrumentAgent) { a.body = "" },
+		"any worker":     func(a *instrumentAgent) { a.policy = strings.Replace(testWorkerPolicy, "blob:", "*", 1) },
+		"worker script": func(a *instrumentAgent) {
+			a.policy = strings.Replace(testWorkerPolicy, "blob:", "blob: 'unsafe-eval'", 1)
+		},
+		"worker moved": func(a *instrumentAgent) {
+			a.policy = strings.Replace(testWorkerPolicy, "; worker-src blob:", "", 1) + "; worker-src blob:"
+		},
+		"json":        func(a *instrumentAgent) { a.contentType = "application/json" },
+		"older agent": func(a *instrumentAgent) { a.status = http.StatusNotFound },
+		"too large":   func(a *instrumentAgent) { a.body = strings.Repeat("a", maximumInstrumentBytes+1) },
+		"empty":       func(a *instrumentAgent) { a.body = "" },
 	} {
 		t.Run(name, func(t *testing.T) {
 			agent := newInstrumentAgent()
@@ -161,5 +175,24 @@ func TestChallengePageAllowsTheSameOriginInstrumentationFrame(t *testing.T) {
 	if response.Code != http.StatusForbidden || !strings.Contains(csp, "; frame-src 'self'; ") ||
 		!strings.Contains(csp, "frame-ancestors 'none'") {
 		t.Fatalf("%d %q", response.Code, csp)
+	}
+}
+
+func TestInstrumentationAnnouncesAndPassesTheWorkerPolicy(t *testing.T) {
+	for _, policy := range []string{testInstrumentPolicy, testWorkerPolicy} {
+		agent := newInstrumentAgent()
+		agent.policy = policy
+		config := testConfig(t, &agentFixture{server: agent.server(t)})
+		handler := newMiddleware(t, config, http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+		request := httptest.NewRequest("GET", instrumentURL(strings.Repeat("challenge-state-", 4)), nil)
+		request.RemoteAddr = "198.51.100.7:1234"
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+		if response.Code != http.StatusOK || response.Header().Get("Content-Security-Policy") != policy {
+			t.Fatalf("%q: %d %v", policy, response.Code, response.Header())
+		}
+		if features := <-agent.features; features != "worker" {
+			t.Fatalf("features header %q", features)
+		}
 	}
 }

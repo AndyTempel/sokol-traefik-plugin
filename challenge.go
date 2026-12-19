@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 )
 
@@ -27,12 +28,16 @@ func (m *Middleware) handleChallengeEndpoint(
 ) bool {
 	createPath := m.config.Challenge.PathPrefix + "/challenge"
 	verifyPath := createPath + "/verify"
+	instrumentPath := createPath + "/instrument"
 	switch {
 	case request.URL.Path == createPath && request.Method == http.MethodGet:
 		m.challengeCreate(writer, request, requestID, clientIP)
 		return true
 	case request.URL.Path == verifyPath && request.Method == http.MethodPost:
 		m.challengeVerify(writer, request, requestID, clientIP)
+		return true
+	case request.URL.Path == instrumentPath && request.Method == http.MethodGet:
+		m.challengeInstrument(writer, request, requestID, clientIP)
 		return true
 	case request.URL.Path == m.config.Challenge.PathPrefix+evidenceContextSuffix &&
 		request.Method == http.MethodGet:
@@ -90,6 +95,48 @@ func (m *Middleware) challengeCreate(
 	writer.Header().Set("Content-Type", "application/json; charset=utf-8")
 	writer.WriteHeader(http.StatusOK)
 	_, _ = writer.Write(output)
+}
+
+// challengeInstrument serves the instrumentation iframe document the local
+// Agent builds for a challenge (instrumentation-v1). The Agent sets the
+// document's own Content-Security-Policy; the plugin checks its shape and
+// passes body and policy through.
+func (m *Middleware) challengeInstrument(
+	writer http.ResponseWriter,
+	request *http.Request,
+	requestID string,
+	clientIP net.IP,
+) {
+	query := request.URL.Query()
+	token := query.Get("token")
+	resourceID := query.Get("resource")
+	siteID := query.Get("site")
+	path := query.Get("path")
+	if !validChallengeFields(token, resourceID, siteID, path) {
+		writeChallengeError(writer, http.StatusBadRequest, requestID, "challenge_invalid")
+		return
+	}
+	document, policy, err := m.agent.challengeInstrument(request.Context(), requestID, challengeCreateRequest{
+		ChallengeToken: token,
+		Context: challengeContext{
+			ResourceID: resourceID, SiteID: siteID, ClientIP: clientIP.String(),
+			UserAgent: boundedUserAgent(request), Path: path,
+		},
+	})
+	if err != nil {
+		log.Printf(
+			"sokol middleware %q: challenge instrumentation failed request_id=%s resource_id=%s site_id=%s error=%v",
+			m.name, requestID, resourceID, siteID, err,
+		)
+		writeChallengeError(writer, http.StatusForbidden, requestID, "challenge_invalid")
+		return
+	}
+	setEnforcementHeaders(writer.Header())
+	writer.Header().Set("Content-Type", "text/html; charset=utf-8")
+	writer.Header().Set("Content-Security-Policy", policy)
+	writer.Header().Set("Content-Length", strconv.Itoa(len(document)))
+	writer.WriteHeader(http.StatusOK)
+	_, _ = writer.Write(document)
 }
 
 func (m *Middleware) challengeVerify(

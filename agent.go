@@ -103,16 +103,17 @@ func (e *agentError) Error() string {
 }
 
 type agentClient struct {
-	client             *http.Client
-	evaluateURL        string
-	robotsURL          string
-	challengeCreateURL string
-	challengeVerifyURL string
-	evidenceContextURL string
-	evidenceReportURL  string
-	token              string
-	timeout            time.Duration
-	challengeTimeout   time.Duration
+	client                 *http.Client
+	evaluateURL            string
+	robotsURL              string
+	challengeCreateURL     string
+	challengeVerifyURL     string
+	challengeInstrumentURL string
+	evidenceContextURL     string
+	evidenceReportURL      string
+	token                  string
+	timeout                time.Duration
+	challengeTimeout       time.Duration
 }
 
 func newAgentClient(
@@ -154,7 +155,8 @@ func newAgentClient(
 	return &agentClient{
 		client: client, evaluateURL: base + "/v1/evaluate", robotsURL: base + "/v1/robots",
 		challengeCreateURL: base + "/v1/challenge/create", challengeVerifyURL: base + "/v1/challenge/verify",
-		evidenceContextURL: base + "/v1/evidence/context", evidenceReportURL: base + "/v1/evidence/report",
+		challengeInstrumentURL: base + "/v1/challenge/instrument",
+		evidenceContextURL:     base + "/v1/evidence/context", evidenceReportURL: base + "/v1/evidence/report",
 		token: token, timeout: requestTimeout, challengeTimeout: challengeTimeout,
 	}, nil
 }
@@ -420,6 +422,77 @@ func (c *agentClient) challengeVerify(
 		}
 	}
 	return output, nil
+}
+
+// maximumInstrumentBytes bounds the instrumentation document: an 8 KiB
+// program plus its small wrapper.
+const maximumInstrumentBytes = 16 << 10
+
+// challengeInstrument fetches the instrumentation iframe document and its
+// Content-Security-Policy. The policy must be the Agent's strict one: no
+// sources besides a script nonce, framed only by the same origin.
+func (c *agentClient) challengeInstrument(
+	parent context.Context,
+	requestID string,
+	input challengeCreateRequest,
+) ([]byte, string, error) {
+	encoded, err := json.Marshal(input)
+	if err != nil {
+		return nil, "", &agentError{kind: agentMalformed, err: errors.New("encode local instrumentation request")}
+	}
+	ctx, cancel := context.WithTimeout(parent, c.challengeTimeout)
+	defer cancel()
+	request, err := http.NewRequestWithContext(ctx, http.MethodPost, c.challengeInstrumentURL, bytes.NewReader(encoded))
+	if err != nil {
+		return nil, "", &agentError{kind: agentMalformed, err: errors.New("construct local instrumentation request")}
+	}
+	request.Header.Set("Authorization", "Bearer "+c.token)
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("Accept", "text/html")
+	request.Header.Set("X-Request-ID", requestID)
+	response, err := c.client.Do(request)
+	if err != nil {
+		return nil, "", &agentError{kind: agentUnavailable, err: fmt.Errorf("local instrumentation request: %w", err)}
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		_, _ = io.Copy(io.Discard, io.LimitReader(response.Body, 4096))
+		return nil, "", &agentError{kind: agentUnavailable, err: fmt.Errorf("local instrumentation status %d", response.StatusCode)}
+	}
+	policy := response.Header.Get("Content-Security-Policy")
+	if !strings.HasPrefix(strings.ToLower(response.Header.Get("Content-Type")), "text/html") ||
+		!validInstrumentPolicy(policy) {
+		return nil, "", &agentError{kind: agentMalformed, err: errors.New("local instrumentation response is invalid")}
+	}
+	body, err := io.ReadAll(io.LimitReader(response.Body, maximumInstrumentBytes+1))
+	if err != nil {
+		return nil, "", &agentError{kind: agentUnavailable, err: errors.New("read local instrumentation response")}
+	}
+	if len(body) == 0 || len(body) > maximumInstrumentBytes {
+		return nil, "", &agentError{kind: agentMalformed, err: errors.New("local instrumentation response size is invalid")}
+	}
+	return body, policy, nil
+}
+
+// validInstrumentPolicy accepts exactly the Agent's document policy with a
+// base64url nonce.
+func validInstrumentPolicy(policy string) bool {
+	const prefix = "default-src 'none'; script-src 'nonce-"
+	const suffix = "'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'"
+	if !strings.HasPrefix(policy, prefix) || !strings.HasSuffix(policy, suffix) {
+		return false
+	}
+	nonce := policy[len(prefix) : len(policy)-len(suffix)]
+	if len(nonce) < 16 || len(nonce) > 64 {
+		return false
+	}
+	for _, character := range nonce {
+		if (character < 'a' || character > 'z') && (character < 'A' || character > 'Z') &&
+			(character < '0' || character > '9') && character != '-' && character != '_' {
+			return false
+		}
+	}
+	return true
 }
 
 func (c *agentClient) challengeRequest(

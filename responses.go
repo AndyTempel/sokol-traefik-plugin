@@ -109,6 +109,9 @@ func (p *pageStore) write(writer http.ResponseWriter, request *http.Request, res
 	writer.Header().Set("Content-Type", "text/html; charset=utf-8")
 	writer.Header().Set("Content-Security-Policy",
 		"default-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; "+
+			// The widget runs the instrumentation program in a same-origin
+			// frame served under the challenge prefix.
+			"frame-src 'self'; "+
 			"img-src 'self' data: https://sokol-static.my-k.cloud; "+
 			"style-src 'unsafe-inline' https://sokol-static.my-k.cloud; "+
 			"font-src https://sokol-static.my-k.cloud; "+

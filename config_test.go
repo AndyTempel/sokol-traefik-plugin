@@ -295,3 +295,23 @@ func TestShippedSokolPagesAreBoundedAndUseOnlyStaticCDNAssets(t *testing.T) {
 		}
 	}
 }
+
+// After a pass the visitor must return to the full address: searches, login
+// return links and password-reset tokens live in the query string.
+func TestChallengePagesKeepTheQueryAfterAPass(t *testing.T) {
+	shipped, err := os.ReadFile(filepath.Join("pages", "challenge.html"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, content := range map[string][]byte{
+		"shipped":  shipped,
+		"fallback": []byte(fallbackChallengePage),
+	} {
+		if !bytes.Contains(content, []byte("location.assign(d.href)")) {
+			t.Fatalf("%s challenge page no longer returns the visitor after a pass", name)
+		}
+		if bytes.Contains(content, []byte("d.search=")) {
+			t.Fatalf("%s challenge page changes the query string after a pass", name)
+		}
+	}
+}

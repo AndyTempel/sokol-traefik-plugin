@@ -162,6 +162,12 @@ block, challenge, rate-limit, and local-Agent-unavailable responses. Copy them
 to the configured `responses.root`, which defaults to `/etc/traefik/sokol`.
 Operators can replace any page with bounded custom HTML.
 
+Updating the plugin does not update pages already copied to `responses.root`.
+Copy them again after an update that changes `pages/`. The challenge page returns
+visitors to the full address, including the query string, since the release that
+added this note. Older copies, and custom pages derived from them, drop the
+query: replace the file, or remove `search=''` from its redirect code.
+
 Every shipped page and built-in fallback links to public visitor guidance at
 `https://sokol.my-k.cloud/help`. The plugin chooses block, challenge, rate-limit,
 or unavailable guidance from the decision and an allowlisted public-reason

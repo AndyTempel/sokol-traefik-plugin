@@ -111,6 +111,8 @@ type agentClient struct {
 	challengeInstrumentURL string
 	evidenceContextURL     string
 	evidenceReportURL      string
+	visitCheckURL          string
+	visitReportURL         string
 	token                  string
 	timeout                time.Duration
 	challengeTimeout       time.Duration
@@ -157,6 +159,7 @@ func newAgentClient(
 		challengeCreateURL: base + "/v1/challenge/create", challengeVerifyURL: base + "/v1/challenge/verify",
 		challengeInstrumentURL: base + "/v1/challenge/instrument",
 		evidenceContextURL:     base + "/v1/evidence/context", evidenceReportURL: base + "/v1/evidence/report",
+		visitCheckURL: base + "/v1/visit/check", visitReportURL: base + "/v1/visit/report",
 		token: token, timeout: requestTimeout, challengeTimeout: challengeTimeout,
 	}, nil
 }

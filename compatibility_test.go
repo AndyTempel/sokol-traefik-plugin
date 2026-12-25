@@ -190,16 +190,16 @@ func TestPageReloadUsesThrottledCache(t *testing.T) {
 		t.Fatal(err)
 	}
 	start := time.Now()
-	if got := string(store.page("block", start)); got != "first" {
+	if got := pageText(store.page("block", "en", start)); got != "first" {
 		t.Fatalf("first page = %q", got)
 	}
 	if err := os.WriteFile(path, []byte("second"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if got := string(store.page("block", start.Add(500*time.Millisecond))); got != "first" {
+	if got := pageText(store.page("block", "en", start.Add(500*time.Millisecond))); got != "first" {
 		t.Fatalf("cache was not throttled: %q", got)
 	}
-	if got := string(store.page("block", start.Add(2*time.Second))); got != "second" {
+	if got := pageText(store.page("block", "en", start.Add(2*time.Second))); got != "second" {
 		t.Fatalf("page did not reload: %q", got)
 	}
 }
@@ -217,7 +217,7 @@ func TestPageSymlinkPolicyAndRootContainment(t *testing.T) {
 		t.Fatal(err)
 	}
 	store := newPageStore(config, root, time.Second)
-	if got := string(store.page("block", time.Now())); got != fallbackPage {
+	if got := pageText(store.page("block", "en", time.Now())); got != fallbackPage {
 		t.Fatalf("external symlink was loaded: %q", got)
 	}
 	pluginConfig := CreateConfig()
@@ -235,7 +235,7 @@ func TestMissingCustomChallengePageUsesFunctionalBuiltInFallback(t *testing.T) {
 	config.Root = root
 	config.ChallengeFile = "missing-challenge.html"
 	store := newPageStore(config, root, time.Second)
-	page := string(store.page("challenge", time.Now()))
+	page := pageText(store.page("challenge", "en", time.Now()))
 	for _, expected := range []string{
 		"{{SOKOL_CHALLENGE_URL}}",
 		"{{SOKOL_CHALLENGE_TOKEN}}",

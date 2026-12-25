@@ -168,6 +168,29 @@ visitors to the full address, including the query string, since the release that
 added this note. Older copies, and custom pages derived from them, drop the
 query: replace the file, or remove `search=''` from its redirect code.
 
+### Languages
+
+Each page ships in English (`block.html`) and in Slovenian, German, Croatian
+and Italian (`block.sl.html`, `block.de.html`, `block.hr.html`,
+`block.it.html`). The plugin picks the visitor's language from
+`Accept-Language`, serves Croatian to Serbian, Bosnian and Montenegrin
+browsers, and falls back to English. For a configured page such as
+`responses.blockFile: custom.html` it first looks for `custom.<lang>.html`
+next to it, then uses `custom.html` itself, so untranslated custom pages keep
+working. Runtime text (the unavailable and rejected-request copy, retry
+guidance and the built-in fallback pages) is translated in `locale.go` and
+follows the page actually served: an untranslated page gets English runtime
+text. Responses carry `Content-Language` for that page and
+`Vary: Accept-Language`.
+
+A translation wins over its base page. If you edit a copied `block.html` in
+place, also edit or delete `block.sl.html`, `block.de.html`, `block.hr.html`
+and `block.it.html`, or visitors in those languages keep seeing the stock page.
+
+Upgrade the plugin before copying these pages: the shipped `unavailable.html`
+uses `{{SOKOL_RESPONSE_STEP_1}}`, `{{SOKOL_RESPONSE_STEP_2}}` and
+`{{SOKOL_RESPONSE_FOOTNOTE}}`, which older plugins leave unexpanded.
+
 Every shipped page and built-in fallback links to public visitor guidance at
 `https://sokol.my-k.cloud/help`. The plugin chooses block, challenge, rate-limit,
 or unavailable guidance from the decision and an allowlisted public-reason
@@ -179,7 +202,11 @@ include in a report, and when to escalate through KSoft.TECH Helpdesk.
 
 Custom templates can use `{{SOKOL_HELP_URL}}` (escaped absolute help link) and
 `{{SOKOL_RETRY_GUIDANCE}}` (waiting guidance when the Agent provides a delay,
-otherwise empty), alongside `{{SOKOL_REQUEST_ID}}`. Deploy the backend help
+otherwise empty), alongside `{{SOKOL_REQUEST_ID}}`. The unavailable page also
+uses `{{SOKOL_RESPONSE_TITLE}}`, `{{SOKOL_RESPONSE_MESSAGE}}`,
+`{{SOKOL_RESPONSE_STEP_1}}`, `{{SOKOL_RESPONSE_STEP_2}}` and
+`{{SOKOL_RESPONSE_FOOTNOTE}}`, because it answers rejected requests (HTTP 400
+and 413) as well as an unavailable Agent. Deploy the backend help
 routes before distributing the updated plugin/pages. The static page source
 must be built in the error-pages project and `dist/sokol-plugin/*.html` copied
 into this repository's `pages/` directory.

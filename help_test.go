@@ -39,7 +39,7 @@ func TestHelpDestinationsAndFallbackRendering(t *testing.T) {
 			store.write(writer, req, response)
 			body := writer.Body.String()
 			destination := "https://sokol.my-k.cloud/help/" + tc.destination
-			if !strings.Contains(body, `href="`+destination+`"`) || !strings.Contains(body, "id-123") || !strings.Contains(body, "website owner first") {
+			if !strings.Contains(body, `href="`+destination+`"`) || !strings.Contains(body, "Request ID: id-123") {
 				t.Fatalf("missing help in fallback: %s", body)
 			}
 			if strings.Contains(body, "{{SOKOL_") || strings.Contains(body, "private-token") || strings.Contains(body, "private.example") || strings.Contains(body, tc.reason) {
@@ -94,8 +94,8 @@ func TestRejectedRequestsRenderRequestHelp(t *testing.T) {
 		status  int
 		message string
 	}{
-		{"/../form", "", 400, "couldn’t read the request as sent"},
-		{"/form", strings.Repeat("x", 128), 413, "exceeded this website’s size limit"},
+		{"/../form", "", 400, "couldn’t read this request"},
+		{"/form", strings.Repeat("x", 128), 413, "larger than this website allows"},
 	} {
 		req := httptest.NewRequest("POST", "https://example.test"+test.path, strings.NewReader(test.body))
 		req.Header.Set("Content-Type", "application/json")

@@ -36,34 +36,34 @@ const fallbackLogo = `<svg width="156" height="44" viewBox="200 330 1126 318" ro
 const fallbackIcon = `<link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEzUlEQVRYw72XS2wbVRSGv3PHY884seM4D6t20qSPJNCQij4o6UNQJNQKBBUSG0CsWbCBFawquilLxLZdIiHBrhIFsalKgaoPoA/1IUB90FfSJE4dp3aceGbuZeFJIG1T0uLmSKPRaEZzPv33nHvPL25qFWFEgFeB94DNQDMg1CcMUACOA/uBbwEfwLKdNEAj8AnwKTAAuHVMTvgvF+gBXgESwAmgatlOOhIm/xhw6ph0oXCArYACjli2k34d2LtEyf+tyABw3rKd9Gfhw1KHAyQVMCiisCMuBrPUEJsV0GyMprWpl3RiBcYESwnQrAAxGCZK11nTvYtlreuWEkIs20nvEQTPLxNony3PfsiMV6IweRWDQerajfeHZTvpPQAiisnyEMqKsm39RyjLJl/4nSCYRkQ9eYAaBOQLfxKLJdi49n3SzT1MTF6jPDUavq+/GvMAQDBoRvJniUWT9PW+SWfniygrQnHyGp5XCiHqB3IPAAhCEHgMj53CtuPkslvIdWwls2wjga5SLg3he5Xal3VQ5D6AWamDoMrwyC8g0No2QLKpi47l22lbth5EqFTyeF4Z0P9LlQcC/APhcXvkVyqVPC2t/UTdFI1NneS6X2JZ5zachjZ8r0K1Oon2q2DCrnkEZRYEmIUwJmBs7DxjY+doTHYST2QRK4LT2E6mY5CO1Ttpy23CSWRAhCCYIfCnMTpYlDLiplYtav81JsCNt9PX/w6r+9/CTWQIMBgBowQtMONNUrp7k/HhM9y+cpjxGyfxZu4+tI0fqsB8NRS+aPJWkZGrPyCBJt7UgRV10GLQYlB2jFiinVR2gEzvDpqya6lMDjFdHFpwWR4OoDXooDbQGAOBh2rvwhvcydCl7xm9+B3GaNxkFisWxwhoAQ1IxCbe1k165TbKhWuUxy8/sGsWABBUaydW3ybU8n5UayeSakclWzDVKaxsL9E3PqBsa4ZOf1UDweCmOrBiLloELbXlicQTJHMD3PnrONVy/j6IhWsgEkVluoj0DWI9NYjK9iCNKRALMEg8CUqhx4fxjh8gOHGQlCToWvc27b0vo9wGNAatwFjCzd++5vdvdocHnfyXAoAOMMU8wZUz+GcPEZz/EX39ImaqiNgxxGlAog4STxDpeQ5r7XYqls/I2QNMXP4Z22ki1pyFiIUWcFq7mCmNUbr9Bxg9VxOL7gKMrtWEspB4EpVdTWT9DuzndyHNmdrcK2CKY3gXfkIuHKPNydKx5jXc9pWYiEW1Wmbo5JfcOLIPf2oCRBbfBYiAUrW7N4MZv0Vw8SjBldOodA7VkgOlEKcBa/nTqGdeYKolTaEyjI7GiMaT2NEoiRUbENuleOkoGPMIAPfCSA3GjN/CP3cEXRhGYg215QmnCIm6+MZn4tYpJq6exC+MEm1oIdqUIX/2IHpmighz4j1mKAtTKuAd+gL/2AGkJYc0pgGDKRUwhduYyl0qOqBg2SS7N5DZ8u7cwoqbWjUOpB8bYF6dhPvF3HAbngvzWs8QTeXwJkcx2r+jQrtUn5itE2WFl3rADihUC7cw2gc4pkKvVqwbxGJBazn3W7aTvhx6ta119oMPCwN8PgugQ6OoQof0pC1aMUy+F5iedcdV4AhwHkgCrSFIve35YWA3sA+YBvgbSCjGi7ZmGKAAAAAASUVORK5CYII=">`
 
 const fallbackPage = `<!doctype html>
-<html lang="en" data-sokol-system-page="edge-response"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<html lang="{{SOKOL_LANG}}" data-sokol-system-page="edge-response"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <title>{{SOKOL_RESPONSE_TITLE}} | Sokol</title>
 ` + fallbackIcon + `
 <style>body{margin:0;background:#091023;color:#eef6f7;font:1rem/1.6 system-ui,sans-serif}main{max-width:42rem;margin:8vh auto;padding:1.5rem;overflow-wrap:anywhere}a{color:#7dd3fc}</style>
 </head><body><main>` + fallbackLogo + `<h1>{{SOKOL_RESPONSE_TITLE}}</h1>
-<p>{{SOKOL_RESPONSE_MESSAGE}}</p><p>{{SOKOL_RETRY_GUIDANCE}}</p>
-<p><a href="{{SOKOL_HELP_URL}}" rel="noreferrer">Why am I seeing this? Get help</a></p>
-<p>Contact the website owner first. Include the request ID, page URL, and time of the problem. The help page explains when to contact Sokol.</p>
-<p>Request ID: {{SOKOL_REQUEST_ID}}</p></main></body></html>`
+<p>{{SOKOL_RESPONSE_MESSAGE}}</p><ol><li>{{SOKOL_RESPONSE_STEP_1}}</li><li>{{SOKOL_RESPONSE_STEP_2}}</li></ol><p>{{SOKOL_RETRY_GUIDANCE}}</p>
+<p><a href="{{SOKOL_HELP_URL}}" rel="noreferrer">{{SOKOL_TEXT_HELP}}</a></p>
+<p>{{SOKOL_TEXT_REQUEST_ID}}: {{SOKOL_REQUEST_ID}}</p>
+<p>{{SOKOL_RESPONSE_FOOTNOTE}}</p></main></body></html>`
 
 const fallbackChallengePage = `<!doctype html>
-<html lang="en" data-sokol-system-page="challenge"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<meta name="robots" content="noindex,nofollow"><title>Sokol verification</title>
+<html lang="{{SOKOL_LANG}}" data-sokol-system-page="challenge"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<meta name="robots" content="noindex,nofollow"><title>{{SOKOL_TEXT_CHALLENGE_TITLE}} | Sokol</title>
 ` + fallbackIcon + `
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#091023;color:#eef6f7;font-family:system-ui,sans-serif}main{width:min(36rem,calc(100% - 2rem));padding:2rem}button{padding:.7rem 1rem}a{color:#7dd3fc}#warning{color:#fde68a}</style></head>
-<body><main id="challenge" data-url="{{SOKOL_CHALLENGE_URL}}" data-token="{{SOKOL_CHALLENGE_TOKEN}}" data-resource="{{SOKOL_CHALLENGE_RESOURCE_ID}}" data-site="{{SOKOL_CHALLENGE_SITE_ID}}" data-path="{{SOKOL_PATH}}" data-auto="{{SOKOL_CHALLENGE_AUTO_START}}">
+<body><main id="challenge" data-url="{{SOKOL_CHALLENGE_URL}}" data-token="{{SOKOL_CHALLENGE_TOKEN}}" data-resource="{{SOKOL_CHALLENGE_RESOURCE_ID}}" data-site="{{SOKOL_CHALLENGE_SITE_ID}}" data-path="{{SOKOL_PATH}}" data-auto="{{SOKOL_CHALLENGE_AUTO_START}}" data-ready="{{SOKOL_TEXT_CHALLENGE_READY}}" data-running="{{SOKOL_TEXT_CHALLENGE_RUNNING}}" data-finishing="{{SOKOL_TEXT_CHALLENGE_FINISHING}}" data-failed="{{SOKOL_TEXT_CHALLENGE_FAILED}}">
 ` + fallbackLogo + `
-<h1>Verification required</h1><p>Sokol needs a brief proof-of-work check.</p>
+<h1>{{SOKOL_TEXT_CHALLENGE_TITLE}}</h1><p>{{SOKOL_TEXT_CHALLENGE_LEAD}}</p>
 <sokol-captcha id="widget" name="sokol" challenge-url="{{SOKOL_CHALLENGE_URL}}" gate-submit="false" auto="off"></sokol-captcha>
 <p id="status" role="status"></p>
-<p id="warning" hidden>If verification assets are blocked, allow sokol-static.my-k.cloud and sokol.my-k.cloud, or disable the blocker for this site.</p>
-<noscript><p>Enable JavaScript for this website, then reload to verify.</p></noscript>
-<p>{{SOKOL_RETRY_GUIDANCE}}</p><p><a href="{{SOKOL_HELP_URL}}" rel="noreferrer">Trouble verifying? Get help</a></p>
-<p>Contact the website owner first. Include the request ID, page URL, and time of the problem. The help page explains when to contact Sokol.</p>
-<p>Request ID: {{SOKOL_REQUEST_ID}}</p></main>
+<p id="warning" hidden>{{SOKOL_TEXT_CHALLENGE_WARNING}}</p>
+<noscript><p>{{SOKOL_TEXT_CHALLENGE_NOSCRIPT}}</p></noscript>
+<p>{{SOKOL_RETRY_GUIDANCE}}</p><p><a href="{{SOKOL_HELP_URL}}" rel="noreferrer">{{SOKOL_TEXT_CHALLENGE_HELP}}</a></p>
+<p>{{SOKOL_TEXT_REQUEST_ID}}: {{SOKOL_REQUEST_ID}}</p>
+<p>{{SOKOL_TEXT_CHALLENGE_FOOTNOTE}}</p></main>
 <script nonce="{{SOKOL_CSP_NONCE}}" data-sokol-site="{{SOKOL_CHALLENGE_SITE_ID}}" src="https://sokol-static.my-k.cloud/v1/sokol.iife.js" defer></script>
-<script nonce="{{SOKOL_CSP_NONCE}}">(()=>{const r=document.getElementById('challenge'),w=document.getElementById('widget'),s=document.getElementById('status'),n=document.getElementById('warning');let q=false;const blocked=()=>{n.hidden=false};const fail=()=>{blocked();s.textContent='Verification did not complete. Please retry.';q=false};const payload=x=>x&&x.payload||r.querySelector('input[name="sokol"]')?.value;const complete=async x=>{if(q)return;q=true;s.textContent='Finishing verification…';try{const p=payload(x);if(!p)throw Error('payload');const u=new URL(r.dataset.url,location.href),z=await fetch(u.pathname+'/verify',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({challenge_token:r.dataset.token,resource_id:r.dataset.resource,site_id:r.dataset.site,path:r.dataset.path,payload:p})}),j=await z.json();if(!z.ok||!j.verified)throw Error('rejected');const d=new URL(location.href);d.pathname=r.dataset.path;d.hash='';location.assign(d.href)}catch(e){fail()}};w.addEventListener('verified',e=>complete(e.detail));w.addEventListener('statechange',e=>{if(e.detail&&e.detail.state==='verified')complete(e.detail)});const run=async()=>{s.textContent='Verifying…';try{await complete(await w.verify({timeout:180000}))}catch(e){fail()}};const t=setTimeout(fail,8000);customElements.whenDefined('sokol-captcha').then(()=>{clearTimeout(t);if(r.dataset.auto==='true')run();else s.textContent='Use the verification control when you are ready.'}).catch(fail);fetch('https://sokol.my-k.cloud/api/tools/identity',{mode:'cors',cache:'no-store',credentials:'include'}).catch(blocked)})()</script>
+<script nonce="{{SOKOL_CSP_NONCE}}">(()=>{const r=document.getElementById('challenge'),w=document.getElementById('widget'),s=document.getElementById('status'),n=document.getElementById('warning');let q=false;const blocked=()=>{n.hidden=false};const fail=()=>{blocked();s.textContent=r.dataset.failed;q=false};const payload=x=>x&&x.payload||r.querySelector('input[name="sokol"]')?.value;const complete=async x=>{if(q)return;q=true;s.textContent=r.dataset.finishing;try{const p=payload(x);if(!p)throw Error('payload');const u=new URL(r.dataset.url,location.href),z=await fetch(u.pathname+'/verify',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({challenge_token:r.dataset.token,resource_id:r.dataset.resource,site_id:r.dataset.site,path:r.dataset.path,payload:p})}),j=await z.json();if(!z.ok||!j.verified)throw Error('rejected');const d=new URL(location.href);d.pathname=r.dataset.path;d.hash='';location.assign(d.href)}catch(e){fail()}};w.addEventListener('verified',e=>complete(e.detail));w.addEventListener('statechange',e=>{if(e.detail&&e.detail.state==='verified')complete(e.detail)});const run=async()=>{s.textContent=r.dataset.running;try{await complete(await w.verify({timeout:180000}))}catch(e){fail()}};const t=setTimeout(fail,8000);customElements.whenDefined('sokol-captcha').then(()=>{clearTimeout(t);if(r.dataset.auto==='true')run();else s.textContent=r.dataset.ready}).catch(fail);fetch('https://sokol.my-k.cloud/api/tools/identity',{mode:'cors',cache:'no-store',credentials:'include'}).catch(blocked)})()</script>
 </body></html>`
 
 type pageEntry struct {
@@ -105,8 +105,14 @@ func (p *pageStore) write(writer http.ResponseWriter, request *http.Request, res
 		})
 		return
 	}
+	// Runtime text follows the page actually served: an untranslated base
+	// or custom page gets English runtime text, not a mixed-language page.
+	content, language := p.page(response.Decision, visitorLanguage(request.Header.Get("Accept-Language")), time.Now())
+	text := textFor(language)
 	nonce := randomNonce()
 	writer.Header().Set("Content-Type", "text/html; charset=utf-8")
+	writer.Header().Set("Content-Language", language)
+	writer.Header().Add("Vary", "Accept-Language")
 	writer.Header().Set("Content-Security-Policy",
 		"default-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; "+
 			// The widget runs the instrumentation program in a same-origin
@@ -122,31 +128,47 @@ func (p *pageStore) write(writer http.ResponseWriter, request *http.Request, res
 		url.QueryEscape(response.ResourceID) + "&site=" +
 		url.QueryEscape(response.SiteID) + "&path=" +
 		url.QueryEscape(request.URL.Path)
-	template := string(p.page(response.Decision, time.Now()))
-	title, message := responsePageCopy(response)
+	template := string(content)
+	pageCopy := responsePageCopy(response, text)
 	retryGuidance := ""
 	if response.RetryAfterSeconds > 0 {
-		retryGuidance = "Wait at least " + strconv.Itoa(response.RetryAfterSeconds) + " seconds before trying again."
+		retryGuidance = text.retryGuidance(response.RetryAfterSeconds)
 	}
 	replacements := map[string]string{
-		"{{SOKOL_RESPONSE_STATUS}}":       strconv.Itoa(status),
-		"{{SOKOL_HELP_URL}}":              html.EscapeString(responseHelpURL(response)),
-		"{{SOKOL_RESPONSE_TITLE}}":        html.EscapeString(title),
-		"{{SOKOL_RESPONSE_MESSAGE}}":      html.EscapeString(message),
-		"{{SOKOL_RETRY_GUIDANCE}}":        html.EscapeString(retryGuidance),
-		"{{SOKOL_REQUEST_ID}}":            html.EscapeString(response.RequestID),
-		"{{SOKOL_HOST}}":                  html.EscapeString(request.Host),
-		"{{SOKOL_PATH}}":                  html.EscapeString(request.URL.EscapedPath()),
-		"{{SOKOL_TIMESTAMP}}":             html.EscapeString(time.Now().UTC().Format(time.RFC3339)),
-		"{{SOKOL_CHALLENGE_URL}}":         html.EscapeString(challengeCreateURL),
-		"{{SOKOL_CHALLENGE_TOKEN}}":       html.EscapeString(response.ChallengeToken),
-		"{{SOKOL_CHALLENGE_RESOURCE_ID}}": html.EscapeString(response.ResourceID),
-		"{{SOKOL_CHALLENGE_SITE_ID}}":     html.EscapeString(response.SiteID),
-		"{{SOKOL_CHALLENGE_AUTO_START}}":  strconv.FormatBool(response.ChallengeAutoStart),
-		"{{SOKOL_CSP_NONCE}}":             html.EscapeString(nonce),
-		"{{SOKOL_EVIDENCE_TOKEN}}":        html.EscapeString(response.EvidenceToken),
-		"{{SOKOL_EVIDENCE_URL}}":          html.EscapeString(evidenceReportURL(response)),
-		"{{SOKOL_EVIDENCE_KIND}}":         html.EscapeString(evidenceKind(response)),
+		"{{SOKOL_RESPONSE_STATUS}}":          strconv.Itoa(status),
+		"{{SOKOL_HELP_URL}}":                 html.EscapeString(responseHelpURL(response)),
+		"{{SOKOL_RESPONSE_TITLE}}":           html.EscapeString(pageCopy.Title),
+		"{{SOKOL_RESPONSE_MESSAGE}}":         html.EscapeString(pageCopy.Message),
+		"{{SOKOL_RESPONSE_STEP_1}}":          html.EscapeString(pageCopy.Step1),
+		"{{SOKOL_RESPONSE_STEP_2}}":          html.EscapeString(pageCopy.Step2),
+		"{{SOKOL_RESPONSE_FOOTNOTE}}":        html.EscapeString(pageCopy.Footnote),
+		"{{SOKOL_LANG}}":                     language,
+		"{{SOKOL_TEXT_HELP}}":                html.EscapeString(text.Help),
+		"{{SOKOL_TEXT_REQUEST_ID}}":          html.EscapeString(text.RequestID),
+		"{{SOKOL_TEXT_CHALLENGE_TITLE}}":     html.EscapeString(text.ChallengeTitle),
+		"{{SOKOL_TEXT_CHALLENGE_LEAD}}":      html.EscapeString(text.ChallengeLead),
+		"{{SOKOL_TEXT_CHALLENGE_HELP}}":      html.EscapeString(text.ChallengeHelp),
+		"{{SOKOL_TEXT_CHALLENGE_FOOTNOTE}}":  html.EscapeString(text.ChallengeFootnote),
+		"{{SOKOL_TEXT_CHALLENGE_READY}}":     html.EscapeString(text.ChallengeReady),
+		"{{SOKOL_TEXT_CHALLENGE_RUNNING}}":   html.EscapeString(text.ChallengeRunning),
+		"{{SOKOL_TEXT_CHALLENGE_FINISHING}}": html.EscapeString(text.ChallengeFinishing),
+		"{{SOKOL_TEXT_CHALLENGE_FAILED}}":    html.EscapeString(text.ChallengeFailed),
+		"{{SOKOL_TEXT_CHALLENGE_WARNING}}":   html.EscapeString(text.ChallengeWarning),
+		"{{SOKOL_TEXT_CHALLENGE_NOSCRIPT}}":  html.EscapeString(text.ChallengeNoScript),
+		"{{SOKOL_RETRY_GUIDANCE}}":           html.EscapeString(retryGuidance),
+		"{{SOKOL_REQUEST_ID}}":               html.EscapeString(response.RequestID),
+		"{{SOKOL_HOST}}":                     html.EscapeString(request.Host),
+		"{{SOKOL_PATH}}":                     html.EscapeString(request.URL.EscapedPath()),
+		"{{SOKOL_TIMESTAMP}}":                html.EscapeString(time.Now().UTC().Format(time.RFC3339)),
+		"{{SOKOL_CHALLENGE_URL}}":            html.EscapeString(challengeCreateURL),
+		"{{SOKOL_CHALLENGE_TOKEN}}":          html.EscapeString(response.ChallengeToken),
+		"{{SOKOL_CHALLENGE_RESOURCE_ID}}":    html.EscapeString(response.ResourceID),
+		"{{SOKOL_CHALLENGE_SITE_ID}}":        html.EscapeString(response.SiteID),
+		"{{SOKOL_CHALLENGE_AUTO_START}}":     strconv.FormatBool(response.ChallengeAutoStart),
+		"{{SOKOL_CSP_NONCE}}":                html.EscapeString(nonce),
+		"{{SOKOL_EVIDENCE_TOKEN}}":           html.EscapeString(response.EvidenceToken),
+		"{{SOKOL_EVIDENCE_URL}}":             html.EscapeString(evidenceReportURL(response)),
+		"{{SOKOL_EVIDENCE_KIND}}":            html.EscapeString(evidenceKind(response)),
 	}
 	for placeholder, value := range replacements {
 		template = strings.ReplaceAll(template, placeholder, value)
@@ -184,20 +206,22 @@ func responseHelpURL(response evaluationResponse) string {
 	return "https://sokol.my-k.cloud/help/" + topic + "?type=" + category
 }
 
-func responsePageCopy(response evaluationResponse) (string, string) {
+// responsePageCopy is the runtime copy for the unavailable page (which also
+// answers rejected requests) and the built-in fallback pages.
+func responsePageCopy(response evaluationResponse, text visitorText) responseText {
 	switch response.PublicReason {
 	case "invalid_request":
-		return "This request didn’t make the cut.", "Sokol couldn’t read the request as sent. Check the address or reopen the page from the website’s home page."
+		return text.InvalidRequest
 	case "request_body_too_large":
-		return "That’s a bit much.", "The request exceeded this website’s size limit. If you were uploading a file, try a smaller one."
+		return text.TooLarge
 	}
 	switch response.Decision {
 	case "block":
-		return "Not on the list.", "Sokol stopped this request at the edge. The protected service never had to pretend it was interested."
+		return text.Block
 	case "rate_limit":
-		return "Easy there.", "This client is sending requests faster than good manners allow. Wait a moment, then try again."
+		return text.RateLimit
 	default:
-		return "Guard stepped away.", "The local Sokol protection service did not answer safely, so this request is waiting outside. Briefly, we hope."
+		return text.Unavailable
 	}
 }
 
@@ -215,7 +239,12 @@ func setJSONCORSHeaders(header http.Header, origin string) {
 	header.Add("Vary", "Origin")
 }
 
-func (p *pageStore) page(decision string, now time.Time) []byte {
+// page returns the configured page for decision in language (block.sl.html),
+// falling back to the configured page itself (block.html), then to the
+// built-in page. Custom page sets without translations keep working. The
+// second result is the language of the returned page: English for the
+// configured page, the requested language for a translation or built-in page.
+func (p *pageStore) page(decision, language string, now time.Time) ([]byte, string) {
 	name := p.config.UnavailableFile
 	switch decision {
 	case "block":
@@ -227,18 +256,37 @@ func (p *pageStore) page(decision string, now time.Time) []byte {
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if entry, ok := p.cache[name]; ok && now.Before(entry.nextCheck) {
-		return append([]byte(nil), entry.content...)
-	}
-	content, err := p.load(name)
-	if err != nil {
-		content = []byte(fallbackPage)
-		if decision == "challenge" {
-			content = []byte(fallbackChallengePage)
+	if localized := localizedPageName(name, language); localized != name {
+		if content := p.cached(localized, now); content != nil {
+			return content, language
 		}
 	}
-	p.cache[name] = pageEntry{content: content, nextCheck: now.Add(p.reloadInterval)}
-	return append([]byte(nil), content...)
+	if content := p.cached(name, now); content != nil {
+		return content, defaultVisitorLanguage
+	}
+	if decision == "challenge" {
+		return []byte(fallbackChallengePage), language
+	}
+	return []byte(fallbackPage), language
+}
+
+// cached returns a copy of the named page, or nil when it cannot be loaded.
+// Misses are cached too, so absent translations cost no filesystem checks
+// per request. The caller holds p.mu.
+func (p *pageStore) cached(name string, now time.Time) []byte {
+	entry, ok := p.cache[name]
+	if !ok || !now.Before(entry.nextCheck) {
+		content, err := p.load(name)
+		if err != nil {
+			content = nil
+		}
+		entry = pageEntry{content: content, nextCheck: now.Add(p.reloadInterval)}
+		p.cache[name] = entry
+	}
+	if entry.content == nil {
+		return nil
+	}
+	return append([]byte(nil), entry.content...)
 }
 
 func (p *pageStore) load(name string) ([]byte, error) {

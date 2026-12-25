@@ -6,6 +6,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -299,18 +300,23 @@ func TestShippedSokolPagesAreBoundedAndUseOnlyStaticCDNAssets(t *testing.T) {
 // After a pass the visitor must return to the full address: searches, login
 // return links and password-reset tokens live in the query string.
 func TestChallengePagesKeepTheQueryAfterAPass(t *testing.T) {
-	shipped, err := os.ReadFile(filepath.Join("pages", "challenge.html"))
-	if err != nil {
-		t.Fatal(err)
+	pages := map[string][]byte{"fallback": []byte(fallbackChallengePage)}
+	shipped, err := filepath.Glob(filepath.Join("pages", "challenge*.html"))
+	if err != nil || len(shipped) != 5 {
+		t.Fatalf("expected five shipped challenge pages, got %v (%v)", shipped, err)
 	}
-	for name, content := range map[string][]byte{
-		"shipped":  shipped,
-		"fallback": []byte(fallbackChallengePage),
-	} {
-		if !bytes.Contains(content, []byte("location.assign(d.href)")) {
+	for _, path := range shipped {
+		content, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		pages[path] = content
+	}
+	for name, content := range pages {
+		if !regexp.MustCompile(`location\.assign\(\w+\.href\)`).Match(content) {
 			t.Fatalf("%s challenge page no longer returns the visitor after a pass", name)
 		}
-		if bytes.Contains(content, []byte("d.search=")) {
+		if regexp.MustCompile(`\w+\.search=`).Match(content) {
 			t.Fatalf("%s challenge page changes the query string after a pass", name)
 		}
 	}
